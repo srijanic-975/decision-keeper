@@ -1,0 +1,68 @@
+# Decision Keeper: manifest.yml
+#
+# IMPORTANT: run `forge create` first. It generates a manifest with your own
+# `app:` block (id + runtime). Keep THAT block, and replace everything else
+# with the modules / resources / permissions below.
+
+modules:
+  # 1. Watch every new comment, and look for decisions
+  trigger:
+    - key: comment-trigger
+      function: on-comment
+      events:
+        - avi:jira:commented:issue
+
+    # 2. When a new ticket is created, warn if it conflicts with a saved decision
+    - key: issue-created-trigger
+      function: on-issue-created
+      events:
+        - avi:jira:created:issue
+
+    # 3. When a ticket is reassigned, post a handoff brief
+    - key: issue-updated-trigger
+      function: on-issue-updated
+      events:
+        - avi:jira:updated:issue
+
+  # The panel on every Jira ticket (Save / Dismiss decisions, scan, handoff)
+  jira:issuePanel:
+    - key: decision-keeper-panel
+      title: Decision Keeper
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: main
+      render: native
+      resolver:
+        function: resolver
+
+  # Lets the app call Claude through Forge LLMs
+  llm:
+    - key: decision-llm
+      model:
+        - claude
+
+  function:
+    - key: on-comment
+      handler: index.onComment
+    - key: on-issue-created
+      handler: index.onIssueCreated
+    - key: on-issue-updated
+      handler: index.onIssueUpdated
+    - key: resolver
+      handler: resolver.handler
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/fa2d58db-5de9-4331-a26f-851b4e5b9a21
